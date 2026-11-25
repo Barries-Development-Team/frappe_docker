@@ -1,5 +1,7 @@
 services:
   frontend:
+    environment:
+      TRUST_UPSTREAM_FORWARDED_PROTO: ${TRUST_UPSTREAM_FORWARDED_PROTO:-on}
     labels:
       - traefik.enable=true
       - traefik.http.services.frontend.loadbalancer.server.port=${NGINX_LISTEN_PORT:-8080}
@@ -7,7 +9,7 @@ services:
       - traefik.http.routers.frontend-http.rule=HostRegexp(`^.+$`)
 
   proxy:
-    image: traefik:v3.7
+    image: traefik:v3.8
     restart: unless-stopped
     command:
       - --providers.docker

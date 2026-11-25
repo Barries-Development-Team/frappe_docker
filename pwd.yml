@@ -1,6 +1,6 @@
 services:
   backend:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:
@@ -19,7 +19,7 @@ services:
         condition: service_completed_successfully
 
   configurator:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:
@@ -48,7 +48,7 @@ services:
       - logs:/home/frappe/frappe-bench/logs
 
   create-site:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:
@@ -101,6 +101,7 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
     environment:
       MYSQL_ROOT_PASSWORD: admin
       MARIADB_ROOT_PASSWORD: admin
@@ -108,7 +109,7 @@ services:
       - db-data:/var/lib/mysql
 
   frontend:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     depends_on:
@@ -119,6 +120,8 @@ services:
         condition: on-failure
     command:
       - nginx-entrypoint.sh
+    stop_signal: SIGQUIT
+    stop_grace_period: 10s
     environment:
       BACKEND: backend:8000
       FRAPPE_SITE_NAME_HEADER: frontend
@@ -135,7 +138,7 @@ services:
       - "8080:8080"
 
   queue-long:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:
@@ -157,7 +160,7 @@ services:
         condition: service_completed_successfully
 
   queue-short:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:
@@ -197,7 +200,7 @@ services:
         condition: on-failure
 
   scheduler:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:
@@ -214,7 +217,7 @@ services:
         condition: service_completed_successfully
 
   websocket:
-    image: frappe/erpnext:v16.51.1
+    image: frappe/erpnext:v16.60.0
     networks:
       - frappe_network
     deploy:

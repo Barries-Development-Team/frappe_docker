@@ -16,6 +16,16 @@ if [[ -z "$NGINX_LISTEN_PORT" ]]; then
   echo "NGINX_LISTEN_PORT defaulting to 8080"
   export NGINX_LISTEN_PORT=8080
 fi
+if [[ -z "$TRUST_UPSTREAM_FORWARDED_PROTO" ]]; then
+  export TRUST_UPSTREAM_FORWARDED_PROTO=off
+fi
+case "$TRUST_UPSTREAM_FORWARDED_PROTO" in
+on | off) ;;
+*)
+  echo "TRUST_UPSTREAM_FORWARDED_PROTO must be on or off" >&2
+  exit 1
+  ;;
+esac
 if [[ -z "$UPSTREAM_REAL_IP_ADDRESS" ]]; then
   echo "UPSTREAM_REAL_IP_ADDRESS defaulting to 127.0.0.1"
   export UPSTREAM_REAL_IP_ADDRESS=127.0.0.1
@@ -45,10 +55,18 @@ if [[ -z "$CLIENT_MAX_BODY_SIZE" ]]; then
   export CLIENT_MAX_BODY_SIZE=50m
 fi
 
+# Bounds graceful shutdown (SIGQUIT). Without it nginx waits indefinitely for
+# open websocket (socket.io) connections and gets SIGKILLed at the stop timeout.
+if [[ -z "$NGINX_WORKER_SHUTDOWN_TIMEOUT" ]]; then
+  echo "NGINX_WORKER_SHUTDOWN_TIMEOUT defaulting to 8s"
+  export NGINX_WORKER_SHUTDOWN_TIMEOUT=8s
+fi
+
 # shellcheck disable=SC2016
 envsubst '${BACKEND}
   ${SOCKETIO}
   ${NGINX_LISTEN_PORT}
+  ${TRUST_UPSTREAM_FORWARDED_PROTO}
   ${UPSTREAM_REAL_IP_ADDRESS}
   ${UPSTREAM_REAL_IP_HEADER}
   ${UPSTREAM_REAL_IP_RECURSIVE}
@@ -57,4 +75,4 @@ envsubst '${BACKEND}
 	${CLIENT_MAX_BODY_SIZE}' \
   </templates/nginx/frappe.conf.template >/etc/nginx/conf.d/frappe.conf
 
-nginx -g 'daemon off;'
+exec nginx -g "daemon off; worker_shutdown_timeout ${NGINX_WORKER_SHUTDOWN_TIMEOUT};"
