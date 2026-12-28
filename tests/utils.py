@@ -91,18 +91,40 @@ def check_url_content(
     raise RuntimeError(f"Couldn't verify expected content from {url}")
 
 
-def wait_for_url(url: str, site_name: str, attempts: int = 100) -> HTTPResponse:
-    request = Request(url, headers={"Host": site_name})
+def wait_for_frontend(base_url: str, site_name: str) -> None:
+    # After recreation, Gunicorn may still be starting or docker-gen may
+    # still be registering the virtual host. Allow a minute for the full path.
+    wait_for_url(
+        f"{base_url}/api/method/ping", site_name, attempts=120, interval=0.5
+    ).close()
 
-    # This is needed to check https override
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
+
+def local_tls_context() -> ssl.SSLContext:
+    # Test proxies serve a self-signed certificate on a published loopback port.
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    return context
+
+
+def wait_for_url(
+    url: str,
+    site_name: str,
+    attempts: int = 100,
+    interval: float = 0.1,
+    *,
+    origin: Optional[str] = None,
+) -> HTTPResponse:
+    request = Request(url, headers={"Host": site_name})
+    if origin is not None:
+        request.add_header("Origin", origin)
+
+    ctx = local_tls_context()
 
     last_error = None
     for _ in range(attempts):
         try:
-            return urlopen(request, context=ctx)
+            return urlopen(request, context=ctx, timeout=10)
         except HTTPError as exc:
             if exc.code not in (404, 502, 503):
                 raise
@@ -111,7 +133,7 @@ def wait_for_url(url: str, site_name: str, attempts: int = 100) -> HTTPResponse:
         except URLError as exc:
             last_error = exc
 
-        time.sleep(0.1)
+        time.sleep(interval)
 
     raise RuntimeError(f"Couldn't ping {url}") from last_error
 
@@ -123,10 +145,7 @@ def assert_oauth_return_url(
         def redirect_request(self, req, fp, code, msg, headers, newurl):
             return None
 
-    context = ssl.create_default_context()
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
-    opener = build_opener(NoRedirect, HTTPSHandler(context=context))
+    opener = build_opener(NoRedirect, HTTPSHandler(context=local_tls_context()))
     params = {
         "client_id": "proxy-regression-test",
         "redirect_uri": "https://client.example.test/callback",
