@@ -1,0 +1,10 @@
+# Production settings that differ from upstream. render-compose.sh applies this file last.
+# These tags pick up patch releases on every `docker compose up`. Edit them to move to a new minor version.
+services:
+  nginx-proxy:
+    image: nginxproxy/nginx-proxy:1.11-alpine
+    pull_policy: always
+
+  acme-companion:
+    image: nginxproxy/acme-companion:2.8
+    pull_policy: always
