@@ -65,9 +65,12 @@ fi
 info "Remotes configured:"
 git remote -v
 
-# ── Checkout develop branch ──────────────────────────────────
-info "Checking out develop branch..."
-git checkout develop
+# ── Checkout main branch ─────────────────────────────────────
+info "Checking out main branch..."
+git checkout main
+
+# The installer reads the pinned Frappe version from this file. An old clone may not have it.
+[ -f "bullwheel-build/versions.env" ] || error "bullwheel-build/versions.env is missing. Run 'git pull' in $PWD, then run this script again."
 
 # ── Copy devcontainer config ─────────────────────────────────
 if [ -d ".devcontainer" ]; then
@@ -120,15 +123,18 @@ log "Installing pre-commit..."
 uv tool install pre-commit || warn "pre-commit install reported an issue (it may already be installed)."
 
 # Create the bench + site only if it doesn't exist yet. installer.py is
-# non-interactive (reads apps-example.json, site development.localhost,
-# admin/admin). The bench lives on the bind-mounted workspace, so on a
+# non-interactive (reads apps-example.json, site barriesdev.localhost,
+# Administrator/admin). Frappe is pinned to the version production uses.
+# The bench lives on the bind-mounted workspace, so on a
 # container rebuild it is already present and we skip re-running.
+source /workspace/bullwheel-build/versions.env
+: "${FRAPPE_VERSION:?is not set in bullwheel-build/versions.env}"
 if [ -d "frappe-bench" ]; then
     log "frappe-bench already exists; skipping installer."
-    log "To rebuild it: remove the frappe-bench folder, then run 'python installer.py'."
+    log "To rebuild it: remove the frappe-bench folder, then run 'python installer.py -t $FRAPPE_VERSION'."
 else
-    log "Running Frappe installer (clones frappe + erpnext and builds the bench; several minutes)..."
-    python installer.py
+    log "Running Frappe installer (Frappe $FRAPPE_VERSION and Bullwheel; several minutes)..."
+    python installer.py -t "$FRAPPE_VERSION"
 fi
 
 log "Bootstrap complete. Start the bench with: cd frappe-bench && bench start"

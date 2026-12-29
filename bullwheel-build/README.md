@@ -1,7 +1,10 @@
 # Bullwheel builds
 
 Builds the `lukecart/bullwheel` production image with a pinned Frappe version, and renders the
-production compose file. Background: `documentation/FRAPPE_UPGRADE_STABILITY.md` in the Bullwheel repo.
+production compose file.
+
+- Upgrading Frappe: [Frappe Upgrades](https://github.com/Barries-Development-Team/Bullwheel/blob/main/docs/FRAPPE_UPGRADE_STABILITY.md)
+- Setting up a new production host, including `gitops/`: [Production Setup](https://github.com/Barries-Development-Team/Bullwheel/blob/main/docs/PRODUCTION_SETUP.md)
 
 | File                      | Purpose                                                      |
 | ------------------------- | ------------------------------------------------------------ |
@@ -21,7 +24,8 @@ production compose file. Background: `documentation/FRAPPE_UPGRADE_STABILITY.md`
    push an image you haven't tested.
 4. Deploy (see below).
 
-For a Frappe upgrade, change `FRAPPE_VERSION` in `versions.env` first and commit it.
+For a Frappe upgrade, change `FRAPPE_VERSION` in `versions.env` first, and push it to `main`. Bullwheel's
+GitHub tests read it from there.
 
 ## When to render the compose file
 
